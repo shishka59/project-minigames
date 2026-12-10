@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.w3.org/1999/xhtml">
+<head>
+    <meta charset="UTF-8">
+    <title>Title</title>
+    <script th:src="@{/js/figure.js}" src="figure.js"></script>
+</head>
+<body>
+<canvas id="canvas" width="280" height="500" style="background: #8f8d8d;"></canvas>
+<div>
+    <p id="source"></p>
+    <p id="line"></p>
+</div>
+<script>
+    let ct;
+    let obj;
+    let BAR = []
+    let WALL = []
+    let pos = 1
+    let source = 0;
+    let line = 0;
+    let speed = 100
+    let mainInterval
+    window.onload = function () {
+        ct = document.getElementById('canvas').getContext('2d');
+        setInfo()
+        obj = new Figure(10, 0, 20)
+        WALL.push(new Rect(0, 20, 10, 500))
+        WALL.push(new Rect(270, 20, 10, 500))
+        WALL.push(new Rect(0, 490, 280, 10))
+        setMain(speed)
+    }
+
+    function setMain(speed) {
+        clearInterval(mainInterval)
+        mainInterval = setInterval(function () {
+            if (ct != undefined) {
+                ct.clearRect(0, 0, 270, 500)
+                drawScene(ct)
+                obj.buildRndFigure(pos, ct)
+                obj.draw(ct)
+                obj.y++
+                if (obj.y >= 450 || obj.coll(BAR) || obj.coll(WALL)) {
+                    obj.y--
+                    obj.status = false;
+                    let split = obj.splitObj();
+                    for (let j = 0; j < split.length; j++) {
+                        BAR.push(split[j])
+                    }
+                    obj = new Figure(10, 0, 20)
+                    chekLIne(BAR)
+                    setInfo()
+                }
+            }
+        }, 1000 / speed);
+    }
+
+
+    function drawScene(ct) {
+        for (let i = 0; i < WALL.length; i++) {
+            WALL[i].drawBarRect(ct)
+        }
+        for (let i = 0; i < BAR.length; i++) {
+            BAR[i].drawBarRect(ct)
+            if (BAR[i].y < 20) {
+                gameOver()
+            }
+        }
+    }
+
+
+    function chekLIne(objects) {
+        let count = 1
+        for (let i = 0; i < 24; i++) {
+            let f = []
+            for (let j = 0; j < 13; j++) {
+                let rect = new Rect((j * 20) + 11, (i * 20), 9, 9);
+                let collObj = rect.collObj(objects);
+                if (collObj != null) {
+                    f.push(collObj)
+                }
+            }
+            if (f.length == 13) {
+                line++
+                count++
+                source += line * count
+                for (let j = 0; j < f.length; j++) {
+                    BAR = BAR.filter(i => i != f[j])
+                }
+                for (let j = 0; j < BAR.length; j++) {
+                    if (BAR[j].y <= f[0].y) {
+                        BAR[j].y += 20;
+                    }
+                }
+            }
+        }
+    }
+
+    addEventListener("keydown", (e) => {
+        const keyCode = e.keyCode;
+        let f = [
+            new Figure(obj.x + 20, obj.y, obj.size),
+            new Figure(obj.x - 20, obj.y, obj.size),
+            new Figure(obj.x, obj.y + 25, obj.size),
+            new Figure(obj.x, obj.y, obj.size)
+        ]
+        for (let i = 0; i < f.length; i++) {
+            f[i].type = obj.type
+        }
+
+        if (obj.status) {
+            if (keyCode == 37) {
+                f[1].buildRndFigure(pos, ct)
+                if (!f[1].coll(WALL) && !f[1].coll(BAR))
+                    obj.x -= 20
+            }
+            if (keyCode == 39) {
+                f[0].buildRndFigure(pos, ct)
+                if (!f[0].coll(WALL) && !f[0].coll(BAR))
+                    obj.x += 20
+            }
+            if (keyCode == 40) {
+                setMain(speed * 2)
+            }
+            if (keyCode == 87) {
+                let t_pos = pos
+                t_pos = (t_pos <= 3) ? t_pos += 1 : t_pos = 1;
+                f[3].buildRndFigure(t_pos, ct)
+                if (!f[3].coll(BAR) && !f[3].coll(WALL)) {
+                    pos = (pos <= 3) ? pos += 1 : pos = 1;
+                }
+
+            }
+        }
+    });
+
+    function setInfo() {
+        document.getElementById('source').innerText = 'Source : ' + source
+        document.getElementById('line').innerText = 'Line: ' + line
+    }
+
+    function gameOver() {
+        ct.fillStyle = 'gray'
+        ct.font = "28px serif";
+        ct.fillText("Game over ", 70, 300);
+        clearInterval(mainInterval)
+    }
+</script>
+</body>
+</html>
